@@ -148,4 +148,31 @@ theorem floydWarshall_hasNegativeDiagonal_eq_false {n : Nat}
   | false => rfl
   | true => exact False.elim (hNoCycle (floydWarshall_hasNegativeDiagonal_sound weight hflag))
 
+private theorem stageValue_le_initialValue {n : Nat}
+    (weight : Fin n → Fin n → WithTop Int)
+    (source target : Fin n) :
+    ∀ k : Nat, ∀ hk : k ≤ n,
+      stageValue weight k hk source target ≤ initialValue weight source target := by
+  intro k
+  induction k with
+  | zero =>
+      intro hk
+      exact le_rfl
+  | succ k ih =>
+      intro hk
+      simp only [stageValue]
+      exact (min_le_left _ _).trans (ih (by omega))
+
+/-- **Floyd–Warshall output is below the input weights.** Let $w$ assign a weight in
+$\mathbb{Z} \cup \{\infty\}$ to each ordered pair of vertices in $\{0, \dots, n-1\}$, and let $D$
+be the distance matrix computed by Floyd–Warshall from $w$. Then $D(s, t) \le w(s, t)$ for all
+vertices $s$ and $t$, with no hypothesis on negative cycles. -/
+theorem floydWarshall_ret_le {n : Nat}
+    (weight : Fin n → Fin n → WithTop Int) (source target : Fin n) :
+    (floydWarshall weight).ret source target ≤ weight source target := by
+  rw [floydWarshall_ret]
+  refine (stageValue_le_initialValue weight source target n (by omega)).trans ?_
+  simp only [initialValue]
+  exact min_le_left _ _
+
 end Cslib.Algorithms.Lean.FloydWarshall
